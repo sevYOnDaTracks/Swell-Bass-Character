@@ -1,0 +1,8 @@
+build/
+build-dev/
+dist/
+JUCE/
+build.log
+*.png.bak
+.DS_Store
+._*
