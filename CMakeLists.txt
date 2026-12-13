@@ -24,7 +24,7 @@ juce_add_plugin(SwellBass
     BUNDLE_ID "fr.swell-audio.bass-character"
     PLUGIN_MANUFACTURER_CODE Swel
     PLUGIN_CODE SwBc
-    FORMATS AU VST3 Standalone
+    FORMATS AU VST3
     PRODUCT_NAME "Swell Bass Character"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE

@@ -13,13 +13,12 @@ jobs:
       - name: Configurer
         run: cmake -S . -B build -A x64
       - name: Compiler
-        run: cmake --build build --config Release --parallel 4 --target SwellBass_VST3 SwellBass_Standalone
+        run: cmake --build build --config Release --parallel 4 --target SwellBass_VST3
       - name: Empaqueter
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path package/Windows -Force
           Copy-Item -Recurse "build/SwellBass_artefacts/Release/VST3/Swell Bass Character.vst3" package/Windows/
-          Copy-Item "build/SwellBass_artefacts/Release/Standalone/Swell Bass Character.exe" package/Windows/
       - uses: actions/upload-artifact@v4
         with:
           name: Swell-Bass-Character-Windows
