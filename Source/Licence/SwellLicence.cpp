@@ -82,6 +82,20 @@ juce::String Licence::normaliseKey (const juce::String& raw)
     return "SWELL-" + chars.substring (0, 5) + "-" + chars.substring (5, 10) + "-" + chars.substring (10, 15) + "-" + chars.substring (15);
 }
 
+juce::File Licence::appKeyFile()
+{
+    return licenceFile().getSiblingFile (juce::String (licence_config::product) + ".key");
+}
+
+juce::String Licence::takeAppKey()
+{
+    if (isUnlocked()) return {};
+    if (appKeyTried.exchange (true)) return {}; // une seule tentative : pas de boucle vers le serveur
+    const auto file = appKeyFile();
+    if (! file.existsAsFile()) return {};
+    return normaliseKey (file.loadFileAsString().trim());
+}
+
 bool Licence::verify (const juce::String& file, const juce::String& product, const juce::String& machine, Info& out)
 {
     const auto trimmed = file.trim();
@@ -269,6 +283,7 @@ void Licence::deactivate()
 {
     const auto key = info().key;
     forget();
+    appKeyFile().deleteFile(); // sinon la clé déposée par l'app réactiverait aussitôt cet ordinateur
     if (key.isEmpty()) return;
     pool.addJob ([key]
     {
@@ -344,6 +359,29 @@ LicencePanel::LicencePanel (Style s) : style (s)
     setVisible (! licence->isUnlocked());
     if (licence->isTrialExpired()) keyField.setText (licence->info().key, false);
     startTimer (30000);
+
+    // Clé déposée par l'app Swell Audio : activation sans clic dès que l'écran apparaît.
+    if (! licence->isUnlocked())
+    {
+        juce::Component::SafePointer<LicencePanel> safe (this);
+        juce::MessageManager::callAsync ([safe] { if (safe != nullptr) safe->tryAppKey(); });
+    }
+}
+
+void LicencePanel::tryAppKey()
+{
+    if (licence->isUnlocked()) return;
+    if (licence->isBusy())
+    {
+        // Revérification d'un essai en cours : on attend qu'elle se termine (aucun appel réseau ici).
+        juce::Component::SafePointer<LicencePanel> safe (this);
+        juce::Timer::callAfterDelay (1000, [safe] { if (safe != nullptr) safe->tryAppKey(); });
+        return;
+    }
+    const auto key = licence->takeAppKey();
+    if (key.isEmpty()) return;
+    keyField.setText (key, false); // en cas d'échec, le champ reste rempli avec le message d'erreur
+    submit();
 }
 
 LicencePanel::~LicencePanel()
