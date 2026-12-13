@@ -228,7 +228,7 @@ void SwellBassProcessor::startAnalysis()
 SwellBassProcessor::Suggestion SwellBassProcessor::computeSuggestion() const
 {
     Suggestion s;
-    if (aActive < sr * 0.5) { s.type = "Pas assez de basse"; return s; }
+    if (aActive < sr * 0.5) { s.type = swell::tr ("Not enough bass", "Pas assez de basse", "No hay suficiente bajo"); return s; }
 
     const double secs  = (double) aActive / sr;
     const float  f0    = (float) juce::jlimit (25.0, 250.0, (double) aZc / 2.0 / secs);

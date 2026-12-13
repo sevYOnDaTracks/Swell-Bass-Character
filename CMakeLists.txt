@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
-project(SwellBassCharacter VERSION 1.0.0)
+# Windows : runtime Visual C++ lié en statique (pas de VCRUNTIME140.dll à installer), JUCE et Monocypher compris.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+project(SwellBassCharacter VERSION 1.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
@@ -35,6 +37,10 @@ target_sources(SwellBass PRIVATE
     Source/PluginEditor.cpp
     Source/Licence/SwellLicence.cpp)
 juce_add_binary_data(BassCharAssets SOURCES swell-mark.png)
+
+if(MSVC)
+  target_compile_options(SwellBass PRIVATE /utf-8)
+endif()
 
 target_compile_definitions(SwellBass PUBLIC
     JUCE_WEB_BROWSER=0
