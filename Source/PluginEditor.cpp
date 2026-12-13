@@ -15,7 +15,13 @@ namespace Col
     const Colour dim    { 0xff7c8590 };
 }
 
-static const char* modeHints[] = { "Attaque 808", "Saturation tube", "Sous-octave", "Largeur stereo" };
+static juce::StringArray modeHints()
+{
+    return swell::tr ({ { "808 attack", "Attaque 808", "Ataque 808" },
+                        { "Tube saturation", "Saturation tube", "Saturación de válvula" },
+                        { "Sub-octave", "Sous-octave", "Suboctava" },
+                        { "Stereo width", "Largeur stéréo", "Anchura estéreo" } });
+}
 
 // ---- Presets par type de basse
 struct Preset { const char* category; const char* name; float amount, freq, character, gain; int mode; };
@@ -152,12 +158,14 @@ MainView::MainView (SwellBassProcessor& p, std::function<void (float)> scaleFn)
     presetBtn.onClick = [this] { showPresets(); };
     addAndMakeVisible (presetBtn);
 
-    autoBtn.setTooltip ("Joue ta basse : le plugin l'ecoute et propose un reglage");
+    autoBtn.setTooltip (swell::tr ("Play your bass: the plugin listens and suggests a setting",
+                                   "Joue ta basse : le plugin l'écoute et propose un réglage",
+                                   "Toca tu bajo: el plugin lo escucha y propone un ajuste"));
     autoBtn.onClick = [this]
     {
         if (proc.analysing.load()) { proc.analysing = false; autoStatus = {}; return; }
         proc.startAnalysis();
-        autoStatus = "Ecoute... joue ta basse";
+        autoStatus = swell::tr ("Listening... play your bass", "Écoute... joue ta basse", "Escuchando... toca tu bajo");
     };
     addAndMakeVisible (autoBtn);
 
@@ -204,16 +212,20 @@ void MainView::showSettings()
 
     PopupMenu m;
     m.addSectionHeader ("Swell Bass Character  v" JucePlugin_VersionString);
-    m.addSubMenu ("Taille de l'interface", sizes);
+    m.addSubMenu (swell::tr ("Interface size", "Taille de l'interface", "Tamaño de la interfaz"), sizes);
     m.addSeparator();
-    m.addItem ("Mon compte / licences (swell-audio.fr)", [] { URL ("https://swell-audio.fr/compte").launchInDefaultBrowser(); });
-    m.addItem ("Site Swell Audio", [] { URL ("https://swell-audio.fr").launchInDefaultBrowser(); });
+    m.addItem (swell::tr ("My account / licences (swell-audio.fr)", "Mon compte / licences (swell-audio.fr)", "Mi cuenta / licencias (swell-audio.fr)"), [] { URL ("https://swell-audio.fr/compte").launchInDefaultBrowser(); });
+    m.addItem (swell::tr ("Swell Audio website", "Site Swell Audio", "Web de Swell Audio"), [] { URL ("https://swell-audio.fr").launchInDefaultBrowser(); });
     m.addSeparator();
-    m.addItem ("Desactiver la licence sur cet ordinateur", proc.licence->isUnlocked(), false, [this]
+    m.addItem (swell::tr ("Deactivate the licence on this computer", "Désactiver la licence sur cet ordinateur", "Desactivar la licencia en este ordenador"),
+               proc.licence->isUnlocked(), false, [this]
     {
-        AlertWindow::showOkCancelBox (MessageBoxIconType::QuestionIcon, "Desactiver la licence",
-            "La licence sera retiree de cet ordinateur et sa place liberee sur swell-audio.fr.",
-            "Desactiver", "Annuler", this,
+        AlertWindow::showOkCancelBox (MessageBoxIconType::QuestionIcon,
+            swell::tr ("Deactivate licence", "Désactiver la licence", "Desactivar licencia"),
+            swell::tr ("The licence will be removed from this computer and its slot freed up on swell-audio.fr.",
+                       "La licence sera retirée de cet ordinateur et sa place libérée sur swell-audio.fr.",
+                       "La licencia se quitará de este ordenador y su plaza quedará libre en swell-audio.fr."),
+            swell::tr ("Deactivate", "Désactiver", "Desactivar"), swell::tr ("Cancel", "Annuler", "Cancelar"), this,
             ModalCallbackFunction::create ([this] (int r) { if (r == 1) proc.licence->deactivate(); }));
     });
     m.showMenuAsync (PopupMenu::Options().withTargetComponent (settingsBtn));
@@ -240,12 +252,13 @@ void MainView::timerCallback()
         if (s.f0 > 0)
         {
             proc.applySuggestion (s);
-            autoStatus = "Detecte : " + s.type + "  ~" + String ((int) s.f0) + " Hz  ->  "
+            autoStatus = swell::tr ("Detected: ", "Détecté : ", "Detectado: ") + s.type + "  ~" + String ((int) s.f0) + " Hz  ->  "
                        + SwellBassProcessor::modeNames()[s.mode];
-            proc.apvts.state.setProperty ("presetName", "Auto : " + s.type, nullptr);
-            presetBtn.setButtonText ("Auto : " + s.type);
+            const auto autoName = swell::tr ("Auto: ", "Auto : ", "Auto: ") + s.type;
+            proc.apvts.state.setProperty ("presetName", autoName, nullptr);
+            presetBtn.setButtonText (autoName);
         }
-        else autoStatus = s.type + " - recommence en jouant la basse";
+        else autoStatus = s.type + swell::tr (" - try again while playing the bass", " - recommence en jouant la basse", " - vuelve a intentarlo tocando el bajo");
         autoStatusTicks = 40 * 6;
     }
     if (! proc.analysing.load() && autoStatusTicks > 0 && --autoStatusTicks == 0)
@@ -364,6 +377,7 @@ void MainView::drawModes (Graphics& g)
 {
     const int mode = (int) proc.apvts.getRawParameterValue ("mode")->load();
     const auto names = SwellBassProcessor::modeNames();
+    const auto hints = modeHints();
 
     // rail segmenté
     g.setColour (Colour (0xff0e1013));
@@ -407,7 +421,7 @@ void MainView::drawModes (Graphics& g)
         g.drawText (names[i], tr.withTrimmedBottom (r.getHeight() * 0.42f), Justification::bottomLeft);
         g.setColour (on ? Col::amber.withAlpha (0.8f) : Col::dim);
         g.setFont (FontOptions (10.f));
-        g.drawText (modeHints[i], tr.withTrimmedTop (r.getHeight() * 0.6f), Justification::topLeft);
+        g.drawText (hints[i], tr.withTrimmedTop (r.getHeight() * 0.6f), Justification::topLeft);
     }
 }
 
